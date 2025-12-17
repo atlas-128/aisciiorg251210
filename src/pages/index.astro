@@ -1,11 +1,164 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+// src/pages/index.astro
+// 这里是服务器端运行的代码 (构建时运行)
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+// 1. 生成 ASCII 数据 (0-127)
+const asciiData = Array.from({ length: 128 }, (_, i) => {
+  return {
+    dec: i,
+    hex: i.toString(16).toUpperCase().padStart(2, '0'),
+    bin: i.toString(2).padStart(8, '0'),
+    char: i < 32 ? (i === 0 ? 'NUL' : 'CTL') : String.fromCharCode(i) // 控制字符特殊处理
+  };
+});
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>AI-ASCII | 智能编码表</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>AI-ASCII<span class="dot">.</span>ORG</h1>
+        <p>赛博增强型 ASCII 参考终端</p>
+      </header>
+
+      <section class="control-panel">
+        <input type="text" id="searchInput" placeholder="输入字符 或 数字(例如: 65, A)..." autocomplete="off">
+        <div id="statusMsg">等待输入指令...</div>
+      </section>
+
+      <div class="grid-container" id="asciiGrid">
+        {asciiData.map((item) => (
+          <div class="card" data-search={`${item.dec} ${item.char} ${item.hex}`}>
+            <div class="char-display">{item.char}</div>
+            <div class="details">
+              <span>DEC: {item.dec}</span>
+              <span>HEX: {item.hex}</span>
+              <span class="bin">{item.bin}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </main>
+
+    <script>
+      const input = document.getElementById('searchInput');
+      const grid = document.getElementById('asciiGrid');
+      const cards = document.querySelectorAll('.card');
+      const status = document.getElementById('statusMsg');
+
+      // 监听输入事件
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        let matchCount = 0;
+
+        cards.forEach(card => {
+          const searchData = card.getAttribute('data-search').toLowerCase();
+          
+          // 简单的搜索逻辑：如果包含输入的内容，就显示
+          if (searchData.includes(val)) {
+            card.style.display = 'flex';
+            card.style.borderColor = '#00ff41'; // 搜索命中高亮绿色
+            matchCount++;
+          } else {
+            card.style.display = 'none';
+            card.style.borderColor = '#333';
+          }
+        });
+
+        // 更新状态文字
+        if (val === '') {
+            status.innerText = "等待输入指令...";
+            cards.forEach(c => c.style.borderColor = '#333'); // 重置边框
+        } else {
+            status.innerText = `检索到 ${matchCount} 个匹配项`;
+        }
+      });
+    </script>
+
+    <style>
+      :root {
+        --bg-color: #0d1117;
+        --text-color: #c9d1d9;
+        --accent: #00ff41; /* 黑客绿 */
+        --card-bg: #161b22;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: 'JetBrains Mono', monospace;
+        margin: 0;
+        padding: 2rem;
+      }
+
+      h1 { color: #fff; margin-bottom: 0.5rem; letter-spacing: -2px; }
+      .dot { color: var(--accent); }
+
+      .control-panel {
+        margin: 2rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      input {
+        background: #000;
+        border: 1px solid #30363d;
+        color: var(--accent);
+        padding: 1rem;
+        font-family: inherit;
+        font-size: 1.2rem;
+        outline: none;
+        width: 100%;
+        max-width: 400px;
+        transition: border-color 0.3s;
+      }
+
+      input:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(0,255,65,0.2); }
+      
+      #statusMsg { font-size: 0.8rem; opacity: 0.7; }
+
+      .grid-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 1rem;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border: 1px solid #30363d;
+        padding: 1rem;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: all 0.2s;
+      }
+
+      .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+
+      .char-display {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #fff;
+        margin-bottom: 0.5rem;
+      }
+
+      .details {
+        display: flex;
+        flex-direction: column;
+        font-size: 0.75rem;
+        color: #8b949e;
+        width: 100%;
+      }
+      
+      .bin { font-size: 0.6rem; margin-top: 4px; opacity: 0.5; }
+    </style>
+  </body>
+</html>
